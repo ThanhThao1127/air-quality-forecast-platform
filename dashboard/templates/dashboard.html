@@ -1,0 +1,168 @@
+
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Tổng quan | AirSense{% endblock %}
+{% block breadcrumb %}Tổng quan{% endblock %}
+{% block page_heading %}Tổng quan chất lượng không khí{% endblock %}
+
+{% block content %}
+<div class="welcome-row">
+    <div>
+        <p class="eyebrow">BẮC KINH · GIÁM SÁT CHẤT LƯỢNG KHÔNG KHÍ</p>
+        <h2>Thấu hiểu bầu không khí quanh chúng ta.</h2>
+        <p class="muted">Nền tảng giám sát dữ liệu theo thời gian thực và dự báo PM2.5 trước một giờ.</p>
+    </div>
+    <div class="date-chip">◷ Luồng dữ liệu thời gian thực</div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-top"><span>Trạm quan trắc</span><span class="stat-icon green">⌖</span></div>
+        <strong>12</strong>
+        <small>Các trạm tại Bắc Kinh</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-top"><span>PM2.5 trung bình</span><span class="stat-icon blue">◈</span></div>
+        <strong id="average-pm25">--</strong>
+        <small>µg/m³ · Dữ liệu quan trắc mới nhất</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-top"><span>Khoảng thời gian dự báo</span><span class="stat-icon purple">⌁</span></div>
+        <strong>1 <small>giờ</small></strong>
+        <small>Dự báo cho giờ tiếp theo</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-top"><span>Mô hình tốt nhất</span><span class="stat-icon orange">✧</span></div>
+        <strong class="model-name">Voting</strong>
+        <small>Voting Regressor</small>
+    </div>
+</div>
+
+<div class="section-heading">
+    <div>
+        <p class="eyebrow">GIÁM SÁT TRỰC TIẾP</p>
+        <h3>Tổng quan chất lượng không khí</h3>
+    </div>
+    <a href="/stations" class="text-link">Xem tất cả các trạm →</a>
+</div>
+
+<div class="content-grid">
+    <div class="panel large-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Mạng lưới trạm quan trắc</h3>
+                <p>Phạm vi giám sát trên toàn khu vực Bắc Kinh</p>
+            </div>
+            <span class="soft-tag">12 trạm</span>
+        </div>
+
+        <div class="station-map" id="station-map">
+            <div class="map-loading">Đang tải bản đồ trạm quan trắc...</div>
+        </div>
+
+        <div class="station-legend">
+            <div class="legend-heading">
+                <strong>Vị trí các trạm</strong>
+                <span>12 trạm quan trắc</span>
+            </div>
+
+            <div class="station-legend-list">
+                <div class="legend-item"><span>01</span> Aotizhongxin</div>
+                <div class="legend-item"><span>02</span> Changping</div>
+                <div class="legend-item"><span>03</span> Dingling</div>
+                <div class="legend-item"><span>04</span> Dongsi</div>
+                <div class="legend-item"><span>05</span> Guanyuan</div>
+                <div class="legend-item"><span>06</span> Gucheng</div>
+                <div class="legend-item"><span>07</span> Huairou</div>
+                <div class="legend-item"><span>08</span> Nongzhanguan</div>
+                <div class="legend-item"><span>09</span> Shunyi</div>
+                <div class="legend-item"><span>10</span> Tiantan</div>
+                <div class="legend-item"><span>11</span> Wanliu</div>
+                <div class="legend-item"><span>12</span> Wanshouxigong</div>
+            </div>
+
+            <div class="station-status-legend">
+                <div><span class="status-dot ready"></span> Sẵn sàng dự báo</div>
+                <div><span class="status-dot warming"></span> Đang chờ dữ liệu</div>
+                <div><span class="status-dot error"></span> Có lỗi dự báo</div>
+                <div><span class="status-dot unknown"></span> Chưa có trạng thái</div>
+            </div>
+        </div>
+
+        <p class="map-caption">
+            Mỗi ký hiệu được đánh số đại diện cho một trạm quan trắc chất lượng không khí tại Bắc Kinh.
+        </p>
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Trạng thái nền tảng</h3>
+                <p>Tình trạng hoạt động của luồng dữ liệu</p>
+            </div>
+        </div>
+        <div class="status-row"><span>Kết nối bộ tiếp nhận dữ liệu</span><strong id="connection-status">Đang kiểm tra...</strong></div>
+        <div class="status-row"><span>Số trạm sẵn sàng</span><strong id="ready-stations">-- / 12</strong></div>
+        <div class="status-row"><span>Số thứ tự dữ liệu gần nhất</span><strong id="last-sequence">--</strong></div>
+        <div class="status-row"><span>Số lỗi dự báo</span><strong id="forecast-errors">--</strong></div>
+        <a href="/activity" class="outline-link">Xem hoạt động trực tiếp →</a>
+    </div>
+</div>
+
+<!-- Biểu đồ quan trắc PM2.5 -->
+<div class="panel chart-panel dashboard-chart-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Nồng độ PM2.5 tại các trạm quan trắc</h3>
+            <p>Nồng độ quan trắc mới nhất tại 12 trạm ở Bắc Kinh</p>
+        </div>
+        <span class="soft-tag">µg/m³</span>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="dashboard-pm25-chart"></canvas>
+    </div>
+    <p class="chart-note">
+        Nguồn dữ liệu: Các quan sát mới nhất được tiếp nhận từ hệ thống mô phỏng dữ liệu quan trắc.
+    </p>
+</div>
+
+<div class="content-grid lower-grid">
+    <div class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Dự báo PM2.5 mới nhất</h3>
+                <p>Nồng độ dự báo tại từng trạm</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Trạm quan trắc</th>
+                        <th>Dự báo PM2.5</th>
+                        <th>Đơn vị</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboard-forecast-table">
+                    <tr>
+                        <td colspan="3" class="empty-cell">Đang tải dữ liệu dự báo...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel insight-panel">
+        <span class="insight-icon">✦</span>
+        <p class="eyebrow">THÔNG TIN MÔ HÌNH</p>
+        <h3>Dự báo trước một bước thời gian.</h3>
+        <p>Nền tảng sử dụng mô hình Voting Regressor để ước lượng nồng độ PM2.5 trong giờ tiếp theo dựa trên dữ liệu quan trắc gần đây và các đặc trưng môi trường.</p>
+        <a href="/models" class="text-link">Tìm hiểu hiệu suất mô hình →</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}

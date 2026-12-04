@@ -1,0 +1,108 @@
+
+{% extends "base.html" %}
+{% set active_page = "activity" %}
+{% block title %}Hoạt động trực tiếp | AirSense{% endblock %}
+{% block breadcrumb %}Giám sát hệ thống{% endblock %}
+{% block page_heading %}Hoạt động trực tiếp{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <p class="eyebrow">GIÁM SÁT LUỒNG DỮ LIỆU</p>
+    <h2>Theo dõi hoạt động của hệ thống.</h2>
+    <p class="muted">
+        Theo dõi quá trình tiếp nhận dữ liệu quan trắc
+        và trạng thái xử lý của hệ thống AirSense.
+    </p>
+</div>
+
+<!-- System summary -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="muted">Trạng thái kết nối</span>
+        <strong id="activity-connection">Đang kiểm tra</strong>
+        <small>Trạng thái bộ tiếp nhận dữ liệu</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">Số thứ tự sự kiện</span>
+        <strong id="activity-sequence">--</strong>
+        <small>Sự kiện mới nhất đã tiếp nhận</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">Trạm sẵn sàng dự báo</span>
+        <strong id="activity-ready">-- / 12</strong>
+        <small>Số trạm đủ điều kiện dự báo</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">Phiên kết nối</span>
+        <strong id="activity-session">--</strong>
+        <small>Phiên hoạt động hiện tại</small>
+    </div>
+</div>
+
+<!-- Connection and station readiness -->
+<div class="content-grid">
+
+    <div class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Kết nối hệ thống</h3>
+                <p>Trạng thái kết nối với máy chủ dữ liệu</p>
+            </div>
+        </div>
+
+        <div class="connection-card">
+            <span class="connection-pulse"></span>
+
+            <div>
+                <strong id="connection-message">
+                    Đang kiểm tra kết nối...
+                </strong>
+                <p>Kết nối với hệ thống mô phỏng dữ liệu quan trắc</p>
+            </div>
+        </div>
+
+        <div class="status-row">
+            <span>Thời gian nhận dữ liệu gần nhất</span>
+            <strong id="activity-last-received">--</strong>
+        </div>
+
+        <div class="status-row">
+            <span>Trạng thái kết nối</span>
+            <strong id="activity-connected">--</strong>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Trạng thái các trạm</h3>
+                <p>Khả năng đáp ứng dữ liệu cho việc dự báo</p>
+            </div>
+        </div>
+
+        <div id="readiness-list" class="readiness-list">
+            <p class="empty-cell">
+                Đang tải trạng thái các trạm...
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<!-- System information -->
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Thông tin hệ thống</h3>
+            <p>Dữ liệu trạng thái mới nhất từ máy chủ</p>
+        </div>
+    </div>
+
+    <pre id="status-json" class="json-view">Đang chờ phản hồi từ API...</pre>
+</div>
+
+{% endblock %}

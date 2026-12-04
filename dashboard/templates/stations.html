@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+{% set active_page = "stations" %}
+{% block title %}Trạm quan trắc | AirSense{% endblock %}
+{% block breadcrumb %}Giám sát{% endblock %}
+{% block page_heading %}Trạm quan trắc{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <p class="eyebrow">MẠNG LƯỚI QUAN TRẮC BẮC KINH</p>
+    <h2>Khám phá mạng lưới trạm quan trắc.</h2>
+    <p class="muted">Các thông số môi trường mới nhất được tiếp nhận từ 12 trạm quan trắc.</p>
+</div>
+
+<div class="stats-grid compact-stats">
+    <div class="stat-card">
+        <span class="muted">Tổng số trạm</span>
+        <strong>12</strong>
+        <small>Các trạm đã được cấu hình</small>
+    </div>
+    <div class="stat-card">
+        <span class="muted">Sẵn sàng dự báo</span>
+        <strong id="stations-ready-count">--</strong>
+        <small>Các trạm có đủ dữ liệu lịch sử</small>
+    </div>
+    <div class="stat-card">
+        <span class="muted">Chất ô nhiễm được theo dõi</span>
+        <strong>PM2.5</strong>
+        <small>Thông số chính được sử dụng để dự báo</small>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Dữ liệu quan trắc tại các trạm</h3>
+            <p>Các giá trị mới nhất được tiếp nhận từ luồng dữ liệu</p>
+        </div>
+        <span class="soft-tag">Tự động cập nhật</span>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Trạm quan trắc</th>
+                    <th>PM2.5</th>
+                    <th>PM10</th>
+                    <th>NO₂</th>
+                    <th>SO₂</th>
+                    <th>CO</th>
+                    <th>O₃</th>
+                    <th>Thời gian ghi nhận</th>
+                </tr>
+            </thead>
+            <tbody id="station-table">
+                <tr>
+                    <td colspan="8" class="empty-cell">Đang tải dữ liệu quan trắc...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="table-note">
+        Giá trị hiển thị bằng ký hiệu “—” có nghĩa là thông số đo tương ứng hiện chưa có dữ liệu.
+    </p>
+</div>
+{% endblock %}

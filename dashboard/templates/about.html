@@ -1,0 +1,102 @@
+
+{% extends "base.html" %}
+{% set active_page = "about" %}
+{% block title %}Giới thiệu dự án | AirSense{% endblock %}
+{% block breadcrumb %}Thông tin dự án{% endblock %}
+{% block page_heading %}Giới thiệu AirSense{% endblock %}
+
+{% block content %}
+<div class="about-hero">
+    <p class="eyebrow">NỀN TẢNG DỰ BÁO CHẤT LƯỢNG KHÔNG KHÍ</p>
+    <h2>Chuyển đổi dữ liệu môi trường<br>thành những dự báo có ý nghĩa.</h2>
+    <p>Nền tảng Machine Learning có cấu trúc mô-đun, phục vụ giám sát chất lượng không khí và dự báo nồng độ PM2.5 trước một giờ tại 12 trạm quan trắc ở Bắc Kinh.</p>
+    <div class="hero-tags">
+        <span>Machine Learning</span>
+        <span>FastAPI</span>
+        <span>Dữ liệu thời gian thực</span>
+        <span>PM2.5</span>
+    </div>
+</div>
+
+<div class="content-grid">
+    <div class="panel">
+        <span class="stat-icon green">◎</span>
+        <h3>Mục tiêu dự án</h3>
+        <p class="muted">Xây dựng nền tảng có khả năng tiếp nhận dữ liệu quan trắc chất lượng không khí, xử lý các đặc trưng môi trường và đưa ra dự báo PM2.5 cho giờ tiếp theo, hỗ trợ quá trình phân tích chất lượng không khí.</p>
+    </div>
+    <div class="panel">
+        <span class="stat-icon blue">▤</span>
+        <h3>Bộ dữ liệu</h3>
+        <p class="muted">Bộ dữ liệu Beijing Multi-Site Air Quality, bao gồm các quan sát theo giờ trong lịch sử từ nhiều trạm quan trắc tại Bắc Kinh, trong giai đoạn 2013–2017.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Quy trình Machine Learning</h3>
+            <p>Từ dữ liệu lịch sử đến dự báo trực tuyến</p>
+        </div>
+    </div>
+    <div class="workflow">
+        <div class="workflow-step">
+            <span>01</span>
+            <strong>Thu thập dữ liệu</strong>
+            <small>Dữ liệu quan trắc lịch sử và dữ liệu truyền liên tục</small>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+            <span>02</span>
+            <strong>Tiền xử lý dữ liệu</strong>
+            <small>Làm sạch và xây dựng đặc trưng</small>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+            <span>03</span>
+            <strong>Dự đoán bằng ML</strong>
+            <small>Mô hình Voting Regressor</small>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+            <span>04</span>
+            <strong>Trực quan hóa</strong>
+            <small>API và bảng điều khiển web</small>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Kiến trúc kỹ thuật</h3>
+            <p>Các thành phần mô-đun của hệ thống</p>
+        </div>
+    </div>
+    <div class="architecture">
+        <div class="architecture-node">
+            <strong>Bộ mô phỏng dữ liệu quan trắc</strong>
+            <small>Nguồn dữ liệu</small>
+        </div>
+        <div class="architecture-arrow">↓</div>
+        <div class="architecture-node">
+            <strong>Bộ tiếp nhận dữ liệu và xây dựng đặc trưng</strong>
+            <small>Truyền dữ liệu và xử lý đặc trưng</small>
+        </div>
+        <div class="architecture-arrow">↓</div>
+        <div class="architecture-node featured-node">
+            <strong>Voting Regressor</strong>
+            <small>Dịch vụ dự báo PM2.5</small>
+        </div>
+        <div class="architecture-arrow">↓</div>
+        <div class="architecture-node">
+            <strong>FastAPI và bảng điều khiển AirSense</strong>
+            <small>Cung cấp API và trực quan hóa dữ liệu</small>
+        </div>
+    </div>
+</div>
+
+<div class="note-panel">
+    <strong>Lưu ý quan trọng về dữ liệu</strong>
+    <p>Bộ mô phỏng phát lại dữ liệu quan trắc lịch sử tại Bắc Kinh. Thời điểm nền tảng tiếp nhận một sự kiện không nhất thiết trùng với thời điểm đo ban đầu. Các kết quả dự báo là đầu ra của mô hình, không phải cảnh báo chất lượng không khí chính thức.</p>
+</div>
+{% endblock %}

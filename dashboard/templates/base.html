@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AirSense{% endblock %}</title>
+    <link rel="stylesheet" href="/dashboard/static/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <a href="/dashboard" class="brand">
+            <div class="brand-icon">A</div>
+            <div>
+                <strong>AirSense</strong>
+                <small>TRÍ TUỆ KHÔNG KHÍ</small>
+            </div>
+        </a>
+
+        <div class="nav-label">KHÔNG GIAN LÀM VIỆC</div>
+
+        <nav class="nav-menu">
+            <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <span>◫</span> Tổng quan
+            </a>
+            <a href="/stations" class="nav-link {% if active_page == 'stations' %}active{% endif %}">
+                <span>⌖</span> Trạm quan trắc
+            </a>
+            <a href="/forecast" class="nav-link {% if active_page == 'forecast' %}active{% endif %}">
+                <span>⌁</span> Dự báo PM2.5
+            </a>
+            <a href="/models" class="nav-link {% if active_page == 'models' %}active{% endif %}">
+                <span>▥</span> Hiệu suất mô hình
+            </a>
+            <a href="/activity" class="nav-link {% if active_page == 'activity' %}active{% endif %}">
+                <span>◉</span> Hoạt động trực tiếp
+            </a>
+        </nav>
+
+        <div class="nav-label">THÔNG TIN</div>
+        <nav class="nav-menu">
+            <a href="/about" class="nav-link {% if active_page == 'about' %}active{% endif %}">
+                <span>ⓘ</span> Giới thiệu dự án
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>Hệ thống chất lượng không khí</strong>
+                    <small>Nền tảng dự báo</small>
+                </div>
+            </div>
+            <p>Thấu hiểu chất lượng không khí, bảo vệ tương lai.</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">AirSense <span>/</span> {% block breadcrumb %}Tổng quan{% endblock %}</div>
+                <h1>{% block page_heading %}Tổng quan{% endblock %}</h1>
+            </div>
+            <div class="topbar-right">
+                <span class="live-indicator"><i></i> NỀN TẢNG TRỰC TUYẾN</span>
+                <div class="topbar-avatar">AS</div>
+            </div>
+        </header>
+
+        <section class="page-content">
+            {% block content %}{% endblock %}
+        </section>
+
+        <footer class="footer">
+            <span>© 2026 AirSense · Nền tảng thông tin chất lượng không khí</span>
+            <span>Dự án dự báo chất lượng không khí đa trạm Bắc Kinh</span>
+        </footer>
+    </main>
+</div>
+
+<script src="/dashboard/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

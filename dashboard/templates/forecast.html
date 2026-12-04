@@ -1,0 +1,139 @@
+
+{% extends "base.html" %}
+{% set active_page = "forecast" %}
+{% block title %}Dự báo PM2.5 | AirSense{% endblock %}
+{% block breadcrumb %}Dự báo{% endblock %}
+{% block page_heading %}Dự báo PM2.5{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <p class="eyebrow">DỰ BÁO BẰNG HỌC MÁY</p>
+    <h2>Khám phá chất lượng không khí trong giờ tiếp theo.</h2>
+    <p class="muted">
+        Dự báo nồng độ PM2.5 trong một giờ tiếp theo dựa trên dữ liệu quan trắc gần nhất tại các trạm.
+    </p>
+</div>
+
+<div class="forecast-highlight">
+    <div>
+        <span class="eyebrow">KHOẢNG THỜI GIAN DỰ BÁO</span>
+        <h2>+1 giờ</h2>
+        <p>Nồng độ PM2.5 trong giờ tiếp theo</p>
+    </div>
+
+    <div class="forecast-symbol">⌁</div>
+
+    <div>
+        <span class="eyebrow">MÔ HÌNH DỰ BÁO</span>
+        <h2>Voting Regressor</h2>
+        <p>Mô hình học máy kết hợp</p>
+    </div>
+</div>
+
+<!-- Tổng quan dự báo -->
+<div class="stats-grid forecast-stats">
+    <div class="stat-card">
+        <span class="eyebrow">SỐ DỰ BÁO KHẢ DỤNG</span>
+        <h2 id="forecast-available">--</h2>
+        <p>Số trạm đã có kết quả dự báo</p>
+    </div>
+
+    <div class="stat-card">
+        <span class="eyebrow">ĐANG CHỜ DỮ LIỆU</span>
+        <h2 id="forecast-waiting">--</h2>
+        <p>Số trạm đang tích lũy dữ liệu</p>
+    </div>
+
+    <div class="stat-card">
+        <span class="eyebrow">LỖI DỰ BÁO</span>
+        <h2 id="forecast-error-count">--</h2>
+        <p>Số trạm gặp lỗi khi dự báo</p>
+    </div>
+</div>
+
+<!-- Kết quả dự báo -->
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Kết quả dự báo tại các trạm</h3>
+            <p>Kết quả dự báo mới nhất của từng trạm</p>
+        </div>
+        <span class="soft-tag">µg/m³</span>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Trạm quan trắc</th>
+                    <th>Dự báo PM2.5</th>
+                    <th>Thời gian dự báo</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+
+            <tbody id="forecast-table">
+                <tr>
+                    <td colspan="4" class="empty-cell">
+                        Đang tải kết quả dự báo...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Biểu đồ so sánh dự báo -->
+<div class="panel chart-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>So sánh kết quả dự báo</h3>
+            <p>
+                So sánh nồng độ PM2.5 quan trắc gần nhất
+                với giá trị dự báo tại từng trạm
+            </p>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="forecast-chart"></canvas>
+    </div>
+</div>
+
+<!-- Giải thích kết quả -->
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Tìm hiểu về dự báo</h3>
+            <p>Giải thích các kết quả dự báo</p>
+        </div>
+    </div>
+
+    <div class="info-grid">
+        <div>
+            <h4>Khoảng thời gian dự báo</h4>
+            <p class="muted">
+                Hệ thống dự báo nồng độ PM2.5 trong một giờ tiếp theo
+                dựa trên dữ liệu quan trắc gần nhất tại mỗi trạm.
+            </p>
+        </div>
+
+        <div>
+            <h4>Mô hình dự báo</h4>
+            <p class="muted">
+                Voting Regressor kết hợp nhiều mô hình học máy
+                để tạo ra kết quả dự báo cuối cùng.
+            </p>
+        </div>
+
+        <div>
+            <h4>Điều kiện dữ liệu</h4>
+            <p class="muted">
+                Mỗi trạm cần có đủ dữ liệu quan trắc liên tục
+                và các đặc trưng đầu vào hợp lệ trước khi tạo dự báo.
+            </p>
+        </div>
+    </div>
+</div>
+<script src="/dashboard/static/forecast.js" defer></script>
+{% endblock %}
