@@ -162,7 +162,7 @@ def print_metrics(name, metrics):
 def create_base_models():
     return [
         ("rf", RandomForestRegressor(
-            n_estimators=100,
+            n_estimators=30,
             max_depth=20,
             min_samples_split=5,
             min_samples_leaf=2,
@@ -172,7 +172,7 @@ def create_base_models():
         )),
 
         ("extra", ExtraTreesRegressor(
-            n_estimators=100,
+            n_estimators=30,
             max_depth=20,
             min_samples_leaf=2,
             max_features=0.8,
