@@ -418,7 +418,8 @@ for station, metrics in test_station_metrics.items():
 # Lưu mô hình tốt nhất và danh sách đặc trưng để sử dụng khi dự báo
 joblib.dump(
     best_model,
-    ARTIFACT_DIR / "model.joblib"
+    ARTIFACT_DIR / "model.joblib",
+    compress=3
 )
 
 with open(

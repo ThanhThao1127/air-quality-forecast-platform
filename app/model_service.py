@@ -10,7 +10,7 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = BASE_DIR / "artifacts"
 
-MODEL_PATH = ARTIFACT_DIR / "model.joblib"
+MODEL_PATH = ARTIFACT_DIR / "model_compressed.joblib"
 FEATURE_PATH = ARTIFACT_DIR / "feature_columns.json"
 METRICS_PATH = ARTIFACT_DIR / "metrics.json"
 
