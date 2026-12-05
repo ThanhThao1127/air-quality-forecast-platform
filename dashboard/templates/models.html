@@ -1,34 +1,94 @@
 
 {% extends "base.html" %}
 {% set active_page = "models" %}
-{% block title %}Model Performance | AirSense{% endblock %}
-{% block breadcrumb %}Machine Learning{% endblock %}
-{% block page_heading %}Model Performance{% endblock %}
+{% block title %}Hiệu suất mô hình | AirSense{% endblock %}
+{% block breadcrumb %}Học máy{% endblock %}
+{% block page_heading %}Hiệu suất mô hình{% endblock %}
 
 {% block content %}
 <div class="page-intro">
-    <p class="eyebrow">MODEL EVALUATION</p>
-    <h2>Evaluating prediction quality.</h2>
-    <p class="muted">Comparison of baseline and ensemble regression models on the validation dataset.</p>
+    <p class="eyebrow">ĐÁNH GIÁ MÔ HÌNH</p>
+    <h2>Đánh giá chất lượng dự báo.</h2>
+    <p class="muted">
+        So sánh hiệu suất của mô hình cơ sở và các mô hình hồi quy kết hợp trên tập dữ liệu kiểm định.
+    </p>
 </div>
 
 <div class="stats-grid">
-    <div class="stat-card"><span class="muted">Selected model</span><strong class="model-name">Voting</strong><small>Voting Regressor</small></div>
-    <div class="stat-card"><span class="muted">Validation MAE</span><strong>10.5279</strong><small>µg/m³ · Lower is better</small></div>
-    <div class="stat-card"><span class="muted">Validation RMSE</span><strong>19.9387</strong><small>µg/m³ · Lower is better</small></div>
-    <div class="stat-card"><span class="muted">Validation R²</span><strong>0.8984</strong><small>Coefficient of determination</small></div>
+    <div class="stat-card">
+        <span class="muted">Mô hình tốt nhất trên tập kiểm định</span>
+        <strong class="model-name">Voting</strong>
+        <small>Voting Regressor · Mô hình hồi quy bỏ phiếu</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">MAE trên tập kiểm định</span>
+        <strong>10.5279</strong>
+        <small>µg/m³ · Giá trị càng thấp càng tốt</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">RMSE trên tập kiểm định</span>
+        <strong>19.9387</strong>
+        <small>µg/m³ · Giá trị càng thấp càng tốt</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">R² trên tập kiểm định</span>
+        <strong>0.8984</strong>
+        <small>Hệ số xác định</small>
+    </div>
 </div>
 
 <div class="panel">
-    <div class="panel-heading"><div><h3>Model comparison</h3><p>Validation performance across four approaches</p></div></div>
+    <div class="panel-heading">
+        <div>
+            <h3>So sánh các mô hình</h3>
+            <p>Hiệu suất của bốn phương pháp trên tập kiểm định</p>
+        </div>
+    </div>
+
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Model</th><th>MAE ↓</th><th>RMSE ↓</th><th>R² ↑</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Mô hình</th>
+                    <th>MAE ↓</th>
+                    <th>RMSE ↓</th>
+                    <th>R² ↑</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>Persistence</td><td>13.9552</td><td>26.9688</td><td>0.8142</td></tr>
-                <tr><td>Random Forest</td><td>10.6256</td><td>20.0490</td><td>0.8973</td></tr>
-                <tr class="highlight-row"><td><strong>Voting Regressor</strong> <span class="soft-tag">Selected</span></td><td>10.5279</td><td>19.9387</td><td>0.8984</td></tr>
-                <tr><td>Stacking</td><td>10.6651</td><td>20.1362</td><td>0.8964</td></tr>
+                <tr>
+                    <td>Persistence (Dự báo duy trì)</td>
+                    <td>13.9552</td>
+                    <td>26.9688</td>
+                    <td>0.8142</td>
+                </tr>
+
+                <tr>
+                    <td>Random Forest (Rừng ngẫu nhiên)</td>
+                    <td>10.6256</td>
+                    <td>20.0490</td>
+                    <td>0.8973</td>
+                </tr>
+
+                <tr class="highlight-row">
+                    <td>
+                        <strong>Voting Regressor (Hồi quy bỏ phiếu)</strong>
+                        <span class="soft-tag">Tốt nhất</span>
+                    </td>
+                    <td>10.5279</td>
+                    <td>19.9387</td>
+                    <td>0.8984</td>
+                </tr>
+
+                <tr>
+                    <td>Stacking (Hồi quy xếp chồng)</td>
+                    <td>10.6651</td>
+                    <td>20.1362</td>
+                    <td>0.8964</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -36,30 +96,82 @@
 
 <div class="content-grid">
     <div class="panel">
-        <div class="panel-heading"><div><h3>MAE comparison</h3><p>Mean Absolute Error · µg/m³</p></div></div>
-        <div class="chart-container"><canvas id="mae-chart"></canvas></div>
+        <div class="panel-heading">
+            <div>
+                <h3>So sánh MAE</h3>
+                <p>Sai số tuyệt đối trung bình · µg/m³</p>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="mae-chart"></canvas>
+        </div>
     </div>
+
     <div class="panel">
-        <div class="panel-heading"><div><h3>R² comparison</h3><p>Coefficient of determination</p></div></div>
-        <div class="chart-container"><canvas id="r2-chart"></canvas></div>
+        <div class="panel-heading">
+            <div>
+                <h3>So sánh R²</h3>
+                <p>Hệ số xác định</p>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="r2-chart"></canvas>
+        </div>
     </div>
 </div>
 
 <div class="note-panel">
-    <strong>How to read these metrics</strong>
-    <p><b>MAE</b> (Mean Absolute Error – Sai số tuyệt đối trung bình) and <b>RMSE</b> (Root Mean Squared Error – Căn bậc hai sai số bình phương trung bình): lower values indicate smaller prediction errors.</p>
-    <p><b>R²</b> (Coefficient of Determination – Hệ số xác định): values closer to 1 indicate that the model explains more variation in the target data.</p>
+    <strong>Ý nghĩa các chỉ số đánh giá</strong>
+
+    <p>
+        <b>MAE</b> (Mean Absolute Error – Sai số tuyệt đối trung bình):
+        Đo lường mức chênh lệch tuyệt đối trung bình giữa giá trị dự báo và giá trị thực tế.
+        MAE càng thấp, dự báo càng chính xác.
+    </p>
+
+    <p>
+        <b>RMSE</b> (Root Mean Squared Error – Căn bậc hai của sai số bình phương trung bình):
+        Đo lường sai số dự báo và nhạy hơn với những sai số lớn.
+        RMSE càng thấp, mô hình càng tốt.
+    </p>
+
+    <p>
+        <b>R²</b> (Coefficient of Determination – Hệ số xác định):
+        Cho biết mức độ mô hình giải thích sự biến thiên của dữ liệu thực tế.
+        Giá trị R² càng gần 1, mô hình càng giải thích tốt dữ liệu.
+    </p>
 </div>
 
 <div class="panel">
-    <div class="panel-heading"><div><h3>Final test performance</h3><p>Voting Regressor · Held-out test dataset</p></div></div>
+    <div class="panel-heading">
+        <div>
+            <h3>Hiệu suất trên tập kiểm tra cuối cùng</h3>
+            <p>
+                Voting Regressor · Bộ dữ liệu kiểm tra độc lập
+            </p>
+        </div>
+    </div>
+
     <div class="stats-grid compact-stats">
-        <div class="metric-mini"><span>MAE</span><strong>13.0875</strong></div>
-        <div class="metric-mini"><span>RMSE</span><strong>24.4588</strong></div>
-        <div class="metric-mini"><span>R²</span><strong>0.9408</strong></div>
+        <div class="metric-mini">
+            <span>MAE</span>
+            <strong>13.0875</strong>
+        </div>
+
+        <div class="metric-mini">
+            <span>RMSE</span>
+            <strong>24.4588</strong>
+        </div>
+
+        <div class="metric-mini">
+            <span>R²</span>
+            <strong>0.9408</strong>
+        </div>
     </div>
 </div>
+
+{% endblock %}
+
 {% block scripts %}
 <script src="/dashboard/static/models.js" defer></script>
-{% endblock %}
 {% endblock %}

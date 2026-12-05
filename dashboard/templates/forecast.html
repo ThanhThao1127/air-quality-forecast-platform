@@ -10,7 +10,8 @@
     <p class="eyebrow">DỰ BÁO BẰNG HỌC MÁY</p>
     <h2>Khám phá chất lượng không khí trong giờ tiếp theo.</h2>
     <p class="muted">
-        Dự báo nồng độ PM2.5 trong một giờ tiếp theo dựa trên dữ liệu quan trắc gần nhất tại các trạm.
+        Dự báo nồng độ PM2.5 trong một giờ tiếp theo
+        dựa trên dữ liệu quan trắc gần nhất tại các trạm.
     </p>
 </div>
 
@@ -24,9 +25,9 @@
     <div class="forecast-symbol">⌁</div>
 
     <div>
-        <span class="eyebrow">MÔ HÌNH DỰ BÁO</span>
-        <h2>Voting Regressor</h2>
-        <p>Mô hình học máy kết hợp</p>
+        <span class="eyebrow">MÔ HÌNH ĐANG TRIỂN KHAI</span>
+        <h2>Random Forest</h2>
+        <p>Mô hình rừng ngẫu nhiên</p>
     </div>
 </div>
 
@@ -41,13 +42,13 @@
     <div class="stat-card">
         <span class="eyebrow">ĐANG CHỜ DỮ LIỆU</span>
         <h2 id="forecast-waiting">--</h2>
-        <p>Số trạm đang tích lũy dữ liệu</p>
+        <p>Số trạm chưa đủ dữ liệu quan trắc</p>
     </div>
 
     <div class="stat-card">
         <span class="eyebrow">LỖI DỰ BÁO</span>
         <h2 id="forecast-error-count">--</h2>
-        <p>Số trạm gặp lỗi khi dự báo</p>
+        <p>Số trạm chưa thể thực hiện dự báo</p>
     </div>
 </div>
 
@@ -56,7 +57,7 @@
     <div class="panel-heading">
         <div>
             <h3>Kết quả dự báo tại các trạm</h3>
-            <p>Kết quả dự báo mới nhất của từng trạm</p>
+            <p>Kết quả dự báo mới nhất của từng trạm quan trắc</p>
         </div>
         <span class="soft-tag">µg/m³</span>
     </div>
@@ -83,14 +84,14 @@
     </div>
 </div>
 
-<!-- Biểu đồ so sánh dự báo -->
+<!-- Biểu đồ so sánh -->
 <div class="panel chart-panel">
     <div class="panel-heading">
         <div>
-            <h3>So sánh kết quả dự báo</h3>
+            <h3>So sánh nồng độ PM2.5</h3>
             <p>
-                So sánh nồng độ PM2.5 quan trắc gần nhất
-                với giá trị dự báo tại từng trạm
+                Đối chiếu nồng độ PM2.5 quan trắc gần nhất
+                với giá trị dự báo trong giờ tiếp theo tại từng trạm.
             </p>
         </div>
     </div>
@@ -105,7 +106,7 @@
     <div class="panel-heading">
         <div>
             <h3>Tìm hiểu về dự báo</h3>
-            <p>Giải thích các kết quả dự báo</p>
+            <p>Thông tin về phương pháp và kết quả dự báo</p>
         </div>
     </div>
 
@@ -113,7 +114,7 @@
         <div>
             <h4>Khoảng thời gian dự báo</h4>
             <p class="muted">
-                Hệ thống dự báo nồng độ PM2.5 trong một giờ tiếp theo
+                Hệ thống ước tính nồng độ PM2.5 trong một giờ tiếp theo
                 dựa trên dữ liệu quan trắc gần nhất tại mỗi trạm.
             </p>
         </div>
@@ -121,19 +122,21 @@
         <div>
             <h4>Mô hình dự báo</h4>
             <p class="muted">
-                Voting Regressor kết hợp nhiều mô hình học máy
-                để tạo ra kết quả dự báo cuối cùng.
+                Random Forest (Rừng ngẫu nhiên) sử dụng nhiều cây quyết định
+                để phân tích các đặc trưng đầu vào và đưa ra kết quả dự báo.
             </p>
         </div>
 
         <div>
             <h4>Điều kiện dữ liệu</h4>
             <p class="muted">
-                Mỗi trạm cần có đủ dữ liệu quan trắc liên tục
-                và các đặc trưng đầu vào hợp lệ trước khi tạo dự báo.
+                Mỗi trạm cần có đủ các thông số quan trắc,
+                dữ liệu lịch sử và đặc trưng đầu vào theo yêu cầu
+                của mô hình trước khi thực hiện dự báo.
             </p>
         </div>
     </div>
 </div>
+
 <script src="/dashboard/static/forecast.js" defer></script>
 {% endblock %}

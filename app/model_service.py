@@ -6,28 +6,32 @@ import joblib
 import pandas as pd
 
 
-# Lấy đường dẫn đến thư mục chứa mô hình và các file thông tin
+# Đường dẫn đến thư mục chứa mô hình và các tệp thông tin
 BASE_DIR = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = BASE_DIR / "artifacts"
 
-MODEL_PATH = ARTIFACT_DIR / "model_compressed.joblib"
+MODEL_PATH = ARTIFACT_DIR / "model.joblib"
 FEATURE_PATH = ARTIFACT_DIR / "feature_columns.json"
 METRICS_PATH = ARTIFACT_DIR / "metrics.json"
 
 
 class ModelService:
     def __init__(self):
-        # Kiểm tra các file cần thiết trước khi nạp mô hình
+        # Kiểm tra các tệp cần thiết trước khi nạp mô hình
         if not MODEL_PATH.exists():
-            raise FileNotFoundError(f"Không tìm thấy mô hình: {MODEL_PATH}")
+            raise FileNotFoundError(
+                f"Không tìm thấy tệp mô hình: {MODEL_PATH}"
+            )
 
         if not FEATURE_PATH.exists():
-            raise FileNotFoundError(f"Không tìm thấy danh sách đặc trưng: {FEATURE_PATH}")
+            raise FileNotFoundError(
+                f"Không tìm thấy danh sách đặc trưng: {FEATURE_PATH}"
+            )
 
-        # Nạp mô hình đã được huấn luyện
+        # Nạp mô hình Random Forest dùng trong ứng dụng
         self.model = joblib.load(MODEL_PATH)
 
-        # Đọc danh sách đặc trưng theo đúng thứ tự lúc huấn luyện
+        # Đọc danh sách đặc trưng theo đúng thứ tự khi huấn luyện
         with open(FEATURE_PATH, "r", encoding="utf-8") as f:
             self.feature_columns = json.load(f)
 
@@ -38,9 +42,10 @@ class ModelService:
             with open(METRICS_PATH, "r", encoding="utf-8") as f:
                 self.metrics = json.load(f)
 
+        # Xác định tên mô hình đang được triển khai
         self.model_name = self.metrics.get(
-            "best_model",
-            "Unknown"
+            "deployment_model",
+            self.metrics.get("best_model", "Unknown")
         )
 
         self.forecast_horizon = self.metrics.get(
@@ -50,24 +55,30 @@ class ModelService:
 
         self.lookback_hours = self.metrics.get(
             "lookback_hours",
-            25
+            24
         )
-    # Kiểm tra dữ liệu đầu vào trước khi dự báo
+
+    # Kiểm tra tính hợp lệ của dữ liệu đầu vào
     def validate_features(self, features):
         if not isinstance(features, dict):
-            raise ValueError("Dữ liệu đầu vào phải có dạng dictionary.")
+            raise ValueError(
+                "Dữ liệu đầu vào phải có định dạng dictionary."
+            )
 
+        # Xác định các đặc trưng còn thiếu
         missing_features = [
             col for col in self.feature_columns
             if col not in features
         ]
 
         if missing_features:
+            ten_dac_trung = ", ".join(missing_features)
+
             raise ValueError(
-                f"Thiếu các đặc trưng: {missing_features}"
+                f"Chưa đủ dữ liệu đầu vào (thiếu thông số: {ten_dac_trung})."
             )
 
-    # Dự báo giá trị PM2.5 cho giờ tiếp theo
+    # Dự báo nồng độ PM2.5 cho giờ tiếp theo
     def predict(self, features):
         self.validate_features(features)
 
@@ -77,7 +88,7 @@ class ModelService:
             columns=self.feature_columns
         )
 
-        # Thực hiện dự báo bằng mô hình đã nạp
+        # Thực hiện dự báo
         prediction = self.model.predict(input_data)[0]
 
         return {
@@ -86,22 +97,31 @@ class ModelService:
             "model_name": self.model_name
         }
 
-    # Trả về thông tin mô hình để API hoặc dashboard sử dụng
+    # Cung cấp thông tin mô hình cho API và Dashboard
     def get_model_info(self):
         return {
             "model_name": self.model_name,
-            "target": self.metrics.get("target", "target_pm25"),
+            "target": self.metrics.get(
+                "target",
+                "target_pm25"
+            ),
             "forecast_horizon_hours": self.forecast_horizon,
             "lookback_hours": self.lookback_hours,
             "feature_count": len(self.feature_columns),
             "validation_metrics": self.metrics.get(
-                "validation_metrics", {}
+                "validation_metrics",
+                {}
             ),
             "test_metrics": self.metrics.get(
-                "test_metrics", {}
+                "test_metrics",
+                {}
+            ),
+            "deployment_test_metrics": self.metrics.get(
+                "deployment_test_metrics",
+                {}
             )
         }
 
 
-# Tạo một đối tượng dùng chung để các phần khác của ứng dụng gọi
+# Khởi tạo đối tượng dùng chung cho toàn bộ ứng dụng
 model_service = ModelService()

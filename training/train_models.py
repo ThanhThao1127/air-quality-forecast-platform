@@ -15,10 +15,17 @@ from sklearn.ensemble import (
     StackingRegressor
 )
 from sklearn.linear_model import Ridge
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
 
 
-# Lấy đường dẫn thư mục chính của dự án
+# ============================================================
+# 1. CẤU HÌNH ĐƯỜNG DẪN
+# ============================================================
+
 BASE_DIR = Path(__file__).resolve().parents[1]
 
 DATA_DIR = BASE_DIR / "data" / "processed"
@@ -30,11 +37,20 @@ TEST_PATH = DATA_DIR / "test.csv"
 
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
+TARGET = "target_pm25"
 
-# Đọc dữ liệu đã được xử lý và chia theo thời gian
+
+# ============================================================
+# 2. ĐỌC DỮ LIỆU
+# ============================================================
+
 print("=" * 60)
 print("HUẤN LUYỆN MÔ HÌNH DỰ BÁO PM2.5")
 print("=" * 60)
+
+for path in [TRAIN_PATH, VAL_PATH, TEST_PATH]:
+    if not path.exists():
+        raise FileNotFoundError(f"Không tìm thấy file: {path}")
 
 train_df = pd.read_csv(TRAIN_PATH)
 val_df = pd.read_csv(VAL_PATH)
@@ -46,7 +62,10 @@ print("Validation:", val_df.shape)
 print("Test:", test_df.shape)
 
 
-# Chọn các đặc trưng dùng để dự báo PM2.5
+# ============================================================
+# 3. CHỌN ĐẶC TRƯNG
+# ============================================================
+
 feature_columns = [
     "PM10", "SO2", "NO2", "CO", "O3",
     "TEMP", "PRES", "DEWP", "RAIN", "WSPM",
@@ -71,7 +90,6 @@ feature_columns = [
     "month_cos",
 ]
 
-# Thêm các cột đại diện cho từng trạm sau khi mã hóa One-Hot
 station_columns = sorted(
     col for col in train_df.columns
     if col.startswith("station_")
@@ -79,51 +97,52 @@ station_columns = sorted(
 
 feature_columns.extend(station_columns)
 
-TARGET = "target_pm25"
-
-# Kiểm tra xem các tập dữ liệu có đủ cột cần thiết không
-required_columns = feature_columns + [TARGET]
+required_columns = feature_columns + [TARGET, "target_datetime"]
 
 for name, df in [
     ("Train", train_df),
     ("Validation", val_df),
     ("Test", test_df)
 ]:
-    missing_columns = [
+    missing = [
         col for col in required_columns
         if col not in df.columns
     ]
 
-    if missing_columns:
+    if missing:
         raise ValueError(
-            f"Tập {name} đang thiếu các cột: {missing_columns}"
+            f"Tập {name} đang thiếu các cột: {missing}"
         )
 
 print("\nSố lượng đặc trưng:", len(feature_columns))
 print("Số lượng đặc trưng trạm:", len(station_columns))
 
 
-# Loại bỏ giá trị vô hạn và những dòng bị thiếu dữ liệu đầu vào
-train_df = train_df.replace([np.inf, -np.inf], np.nan)
-val_df = val_df.replace([np.inf, -np.inf], np.nan)
-test_df = test_df.replace([np.inf, -np.inf], np.nan)
+# ============================================================
+# 4. LÀM SẠCH VÀ SẮP XẾP DỮ LIỆU
+# ============================================================
 
-train_df = train_df.dropna(
-    subset=required_columns
-).copy()
+datasets = [train_df, val_df, test_df]
 
-val_df = val_df.dropna(
-    subset=required_columns
-).copy()
+for i, df in enumerate(datasets):
+    df.replace([np.inf, -np.inf], np.nan, inplace=True)
+    df.dropna(subset=required_columns, inplace=True)
 
-test_df = test_df.dropna(
-    subset=required_columns
-).copy()
+    df["target_datetime"] = pd.to_datetime(
+        df["target_datetime"],
+        errors="coerce"
+    )
 
-# Sắp xếp theo thời gian để giữ đúng thứ tự của dữ liệu
-train_df = train_df.sort_values("target_datetime").reset_index(drop=True)
-val_df = val_df.sort_values("target_datetime").reset_index(drop=True)
-test_df = test_df.sort_values("target_datetime").reset_index(drop=True)
+    df.dropna(subset=["target_datetime"], inplace=True)
+
+    df.sort_values(
+        "target_datetime",
+        inplace=True
+    )
+
+    df.reset_index(drop=True, inplace=True)
+
+train_df, val_df, test_df = datasets
 
 X_train = train_df[feature_columns]
 y_train = train_df[TARGET]
@@ -134,22 +153,30 @@ y_val = val_df[TARGET]
 X_test = test_df[feature_columns]
 y_test = test_df[TARGET]
 
-print("\nSố dòng sau khi xử lý dữ liệu:")
+print("\nSố dòng sau xử lý:")
 print("Train:", X_train.shape)
 print("Validation:", X_val.shape)
 print("Test:", X_test.shape)
 
 
-# Tính các chỉ số MAE, RMSE và R2 để đánh giá mô hình
+# ============================================================
+# 5. HÀM ĐÁNH GIÁ
+# ============================================================
+
 def calculate_metrics(y_true, predictions):
     return {
-        "MAE": float(mean_absolute_error(y_true, predictions)),
-        "RMSE": float(np.sqrt(mean_squared_error(y_true, predictions))),
-        "R2": float(r2_score(y_true, predictions))
+        "MAE": float(
+            mean_absolute_error(y_true, predictions)
+        ),
+        "RMSE": float(
+            np.sqrt(mean_squared_error(y_true, predictions))
+        ),
+        "R2": float(
+            r2_score(y_true, predictions)
+        )
     }
 
 
-# In kết quả đánh giá ra màn hình
 def print_metrics(name, metrics):
     print(f"\n{name}")
     print("-" * 40)
@@ -158,38 +185,51 @@ def print_metrics(name, metrics):
     print(f"R2   : {metrics['R2']:.4f}")
 
 
-# Tạo các mô hình cơ sở dùng trong Voting và Stacking
+# ============================================================
+# 6. TẠO CÁC MÔ HÌNH CƠ SỞ
+# ============================================================
+
 def create_base_models():
     return [
-        ("rf", RandomForestRegressor(
-            n_estimators=30,
-            max_depth=20,
-            min_samples_split=5,
-            min_samples_leaf=2,
-            max_features=0.8,
-            n_jobs=-1,
-            random_state=42
-        )),
-
-        ("extra", ExtraTreesRegressor(
-            n_estimators=30,
-            max_depth=20,
-            min_samples_leaf=2,
-            max_features=0.8,
-            n_jobs=-1,
-            random_state=42
-        )),
-
-        ("hist", HistGradientBoostingRegressor(
-            max_iter=100,
-            max_leaf_nodes=31,
-            learning_rate=0.1,
-            random_state=42
-        ))
+        (
+            "rf",
+            RandomForestRegressor(
+                n_estimators=30,
+                max_depth=20,
+                min_samples_split=5,
+                min_samples_leaf=2,
+                max_features=0.8,
+                n_jobs=1,
+                random_state=42
+            )
+        ),
+        (
+            "extra",
+            ExtraTreesRegressor(
+                n_estimators=30,
+                max_depth=20,
+                min_samples_leaf=2,
+                max_features=0.8,
+                n_jobs=1,
+                random_state=42
+            )
+        ),
+        (
+            "hist",
+            HistGradientBoostingRegressor(
+                max_iter=100,
+                max_leaf_nodes=31,
+                learning_rate=0.1,
+                random_state=42
+            )
+        )
     ]
 
 
-# Persistence lấy giá trị PM2.5 hiện tại làm dự báo cho giờ tiếp theo
+# ============================================================
+# 7. PERSISTENCE BASELINE
+# ============================================================
+
 print("\n" + "=" * 60)
 print("1. PERSISTENCE BASELINE")
 print("=" * 60)
@@ -201,21 +241,27 @@ baseline_metrics = calculate_metrics(
     baseline_predictions
 )
 
-print_metrics("Persistence Baseline", baseline_metrics)
+print_metrics(
+    "Persistence Baseline",
+    baseline_metrics
+)
 
 
-# Huấn luyện Random Forest
+# ============================================================
+# 8. RANDOM FOREST
+# ============================================================
+
 print("\n" + "=" * 60)
 print("2. RANDOM FOREST")
 print("=" * 60)
 
 rf_model = RandomForestRegressor(
-    n_estimators=100,
+    n_estimators=30,
     max_depth=20,
     min_samples_split=5,
     min_samples_leaf=2,
     max_features=0.8,
-    n_jobs=-1,
+    n_jobs=1,
     random_state=42
 )
 
@@ -223,69 +269,103 @@ start = time.time()
 
 rf_model.fit(X_train, y_train)
 
-print(f"Thời gian huấn luyện: {time.time() - start:.2f} giây")
+print(
+    f"Thời gian huấn luyện: "
+    f"{time.time() - start:.2f} giây"
+)
+
+rf_predictions = rf_model.predict(X_val)
 
 rf_metrics = calculate_metrics(
     y_val,
-    rf_model.predict(X_val)
+    rf_predictions
 )
 
 print_metrics("Random Forest", rf_metrics)
 
 
-# Voting kết hợp kết quả dự báo từ ba mô hình cơ sở
+# ============================================================
+# 9. VOTING REGRESSOR
+# ============================================================
+
 print("\n" + "=" * 60)
 print("3. VOTING REGRESSOR")
 print("=" * 60)
 
 voting_model = VotingRegressor(
-    estimators=create_base_models()
+    estimators=create_base_models(),
+    weights=[0.4, 0.35, 0.25],
+    n_jobs=1
 )
 
 start = time.time()
 
 voting_model.fit(X_train, y_train)
 
-print(f"Thời gian huấn luyện: {time.time() - start:.2f} giây")
+print(
+    f"Thời gian huấn luyện: "
+    f"{time.time() - start:.2f} giây"
+)
+
+voting_predictions = voting_model.predict(X_val)
 
 voting_metrics = calculate_metrics(
     y_val,
-    voting_model.predict(X_val)
+    voting_predictions
 )
 
 print_metrics("Voting Regressor", voting_metrics)
 
 
-# Chia tập Train theo thời gian để huấn luyện Stacking
-# Phần đầu dùng để huấn luyện mô hình cơ sở
-# Phần sau dùng để huấn luyện mô hình kết hợp Ridge
+# ============================================================
+# 10. STACKING REGRESSOR
+# ============================================================
+
 print("\n" + "=" * 60)
 print("4. STACKING REGRESSOR")
 print("=" * 60)
 
-unique_times = np.sort(train_df["target_datetime"].unique())
+unique_times = np.sort(
+    train_df["target_datetime"].unique()
+)
 
 split_position = int(len(unique_times) * 0.8)
 
 if split_position <= 0 or split_position >= len(unique_times):
-    raise ValueError("Không đủ dữ liệu để chia phần huấn luyện Stacking.")
+    raise ValueError(
+        "Không đủ dữ liệu để chia tập huấn luyện Stacking."
+    )
 
 base_train_times = unique_times[:split_position]
 meta_train_times = unique_times[split_position:]
 
-base_train_mask = train_df["target_datetime"].isin(base_train_times)
-meta_train_mask = train_df["target_datetime"].isin(meta_train_times)
+base_train_mask = train_df["target_datetime"].isin(
+    base_train_times
+)
 
-X_base = train_df.loc[base_train_mask, feature_columns]
-y_base = train_df.loc[base_train_mask, TARGET]
+meta_train_mask = train_df["target_datetime"].isin(
+    meta_train_times
+)
 
-X_meta = train_df.loc[meta_train_mask, feature_columns]
-y_meta = train_df.loc[meta_train_mask, TARGET]
+X_base = train_df.loc[
+    base_train_mask, feature_columns
+]
+
+y_base = train_df.loc[
+    base_train_mask, TARGET
+]
+
+X_meta = train_df.loc[
+    meta_train_mask, feature_columns
+]
+
+y_meta = train_df.loc[
+    meta_train_mask, TARGET
+]
 
 print("Dữ liệu huấn luyện mô hình cơ sở:", X_base.shape)
 print("Dữ liệu huấn luyện Ridge:", X_meta.shape)
 
-# Huấn luyện các mô hình cơ sở bằng dữ liệu ở giai đoạn trước
 base_models = create_base_models()
 
 start = time.time()
@@ -294,8 +374,6 @@ for name, model in base_models:
     print(f"Đang huấn luyện mô hình {name}...")
     model.fit(X_base, y_base)
 
-# cv='prefit' sử dụng các mô hình cơ sở đã được huấn luyện sẵn
-# Ridge học cách kết hợp dự báo trên giai đoạn thời gian tiếp theo
 stacking_model = StackingRegressor(
     estimators=base_models,
     final_estimator=Ridge(alpha=1.0),
@@ -305,17 +383,28 @@ stacking_model = StackingRegressor(
 
 stacking_model.fit(X_meta, y_meta)
 
-print(f"Thời gian huấn luyện: {time.time() - start:.2f} giây")
+print(
+    f"Thời gian huấn luyện: "
+    f"{time.time() - start:.2f} giây"
+)
+
+stacking_predictions = stacking_model.predict(X_val)
 
 stacking_metrics = calculate_metrics(
     y_val,
-    stacking_model.predict(X_val)
+    stacking_predictions
 )
 
-print_metrics("Stacking Regressor", stacking_metrics)
+print_metrics(
+    "Stacking Regressor",
+    stacking_metrics
+)
 
 
-# So sánh các mô hình dựa trên MAE của tập Validation
+# ============================================================
+# 11. SO SÁNH CÁC MÔ HÌNH
+# ============================================================
+
 validation_results = {
     "Persistence Baseline": baseline_metrics,
     "Random Forest": rf_metrics,
@@ -341,24 +430,29 @@ print("MÔ HÌNH TỐT NHẤT TRÊN VALIDATION")
 print("=" * 60)
 
 print("Tên mô hình:", best_name)
-print("MAE:", validation_results[best_name]["MAE"])
+print(
+    "MAE:",
+    f"{validation_results[best_name]['MAE']:.4f}"
+)
 
 
+# ============================================================
+# 12. ĐÁNH GIÁ THEO TỪNG TRẠM
+# ============================================================
 
-# Đánh giá kết quả dự báo riêng cho từng trạm
 def evaluate_by_station(model, df):
     station_results = {}
 
     for station_col in station_columns:
-        # Lấy những dòng thuộc trạm đang xét
         station_mask = df[station_col] == 1
         station_df = df.loc[station_mask]
 
         if station_df.empty:
             continue
 
-        # Lấy tên trạm từ tên cột One-Hot Encoding
-        station_name = station_col.replace("station_", "")
+        station_name = station_col.replace(
+            "station_", ""
+        )
 
         X_station = station_df[feature_columns]
         y_station = station_df[TARGET]
@@ -372,52 +466,82 @@ def evaluate_by_station(model, df):
 
     return station_results
 
-# Đánh giá mô hình đã chọn trên tập Test
+
+# ============================================================
+# 13. ĐÁNH GIÁ TRÊN TEST
+# ============================================================
+
 print("\n" + "=" * 60)
 print("ĐÁNH GIÁ TRÊN TẬP TEST")
 print("=" * 60)
 
-test_predictions = best_model.predict(X_test)
+# Đánh giá mô hình tốt nhất theo Validation
+best_test_predictions = best_model.predict(X_test)
 
-test_metrics = calculate_metrics(
+best_test_metrics = calculate_metrics(
     y_test,
-    test_predictions
+    best_test_predictions
 )
 
-print_metrics("Kết quả trên Test", test_metrics)
+print_metrics(
+    f"{best_name} - Test",
+    best_test_metrics
+)
+
+# Đánh giá riêng mô hình triển khai Random Forest
+deployment_test_predictions = rf_model.predict(X_test)
+
+deployment_test_metrics = calculate_metrics(
+    y_test,
+    deployment_test_predictions
+)
+
+print_metrics(
+    "Random Forest triển khai - Test",
+    deployment_test_metrics
+)
+
 
 print("\nKết quả theo từng trạm trên Validation:")
+
 validation_station_metrics = evaluate_by_station(
     best_model,
     val_df
 )
 
 for station, metrics in validation_station_metrics.items():
-    print(f"\n{station}")
     print(
+        f"\n{station} | "
         f"MAE: {metrics['MAE']:.4f} | "
         f"RMSE: {metrics['RMSE']:.4f} | "
         f"R2: {metrics['R2']:.4f}"
     )
 
+
 print("\nKết quả theo từng trạm trên Test:")
+
 test_station_metrics = evaluate_by_station(
     best_model,
     test_df
 )
 
 for station, metrics in test_station_metrics.items():
-    print(f"\n{station}")
     print(
+        f"\n{station} | "
         f"MAE: {metrics['MAE']:.4f} | "
         f"RMSE: {metrics['RMSE']:.4f} | "
         f"R2: {metrics['R2']:.4f}"
     )
 
 
-# Lưu mô hình tốt nhất và danh sách đặc trưng để sử dụng khi dự báo
+# ============================================================
+# 14. LƯU MÔ HÌNH TRIỂN KHAI
+# ============================================================
+
+# Không lưu Voting hoặc Stacking vào model.joblib.
+# Chỉ lưu Random Forest để giảm bộ nhớ khi ứng dụng khởi động.
 joblib.dump(
-    best_model,
+    rf_model,
     ARTIFACT_DIR / "model.joblib",
     compress=3
 )
@@ -434,20 +558,42 @@ with open(
         indent=4
     )
 
-# Lưu các chỉ số đánh giá để dashboard có thể sử dụng sau này
+
+# ============================================================
+# 15. LƯU METADATA VÀ KẾT QUẢ ĐÁNH GIÁ
+# ============================================================
+
 metrics = {
     "best_model": best_name,
+    "deployment_model": "Random Forest",
+
     "target": TARGET,
     "forecast_horizon_hours": 1,
     "lookback_hours": 24,
+
     "train_samples": int(len(X_train)),
     "validation_samples": int(len(X_val)),
     "test_samples": int(len(X_test)),
+
     "feature_count": len(feature_columns),
+
     "validation_metrics": validation_results,
-    "test_metrics": test_metrics,
+
+    "test_metrics": best_test_metrics,
+
+    "deployment_test_metrics": deployment_test_metrics,
+
     "validation_station_metrics": validation_station_metrics,
-    "test_station_metrics": test_station_metrics
+    "test_station_metrics": test_station_metrics,
+
+    "deployment_config": {
+        "n_estimators": 30,
+        "max_depth": 20,
+        "min_samples_split": 5,
+        "min_samples_leaf": 2,
+        "max_features": 0.8,
+        "random_state": 42
+    }
 }
 
 with open(
@@ -462,9 +608,20 @@ with open(
         indent=4
     )
 
-print("\nĐã lưu thành công:")
+
+# ============================================================
+# 16. HOÀN THÀNH
+# ============================================================
+
+print("\n" + "=" * 60)
+print("ĐÃ LƯU THÀNH CÔNG")
+print("=" * 60)
+
 print("- artifacts/model.joblib")
 print("- artifacts/feature_columns.json")
 print("- artifacts/metrics.json")
+
+print("\nMô hình tốt nhất trên Validation:", best_name)
+print("Mô hình triển khai trên Render: Random Forest")
 
 print("\nHOÀN THÀNH HUẤN LUYỆN!")

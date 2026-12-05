@@ -24,18 +24,48 @@ function formatForecastTime(value) {
     });
 }
 
+// Chuyển thông báo lỗi thành nội dung thân thiện
+function formatForecastError(error) {
+    if (!error) return "Không thể thực hiện dự báo";
+
+    const errorText = String(error);
+
+    const missingMatch = errorText.match(
+        /(?:thiếu các đặc trưng|thiếu đặc trưng|missing features|missing values|van con thieu|còn thiếu).*?\[([^\]]+)\]/i
+    );
+
+    if (missingMatch) {
+        const missingFeatures = missingMatch[1]
+            .replace(/['"]/g, "")
+            .split(",")
+            .map(item => item.trim())
+            .filter(Boolean);
+
+        if (missingFeatures.length) {
+            return `Chưa đủ dữ liệu đầu vào (thiếu ${missingFeatures.join(", ")})`;
+        }
+    }
+
+    if (/\bCO\b/i.test(errorText) &&
+        /(thiếu|thieu|missing|not found|van con thieu|còn thiếu)/i.test(errorText)) {
+        return "Chưa đủ dữ liệu đầu vào (thiếu CO)";
+    }
+
+    return "Không thể thực hiện dự báo";
+}
+
 // Xác định trạng thái dự báo của từng trạm
 function getStatusInfo(stationStatus, forecast) {
     if (forecast) {
         return {
-            label: "Đã có dự báo",
+            label: "Hoàn tất dự báo",
             className: "status-success"
         };
     }
 
     if (stationStatus?.forecast_error) {
         return {
-            label: "Lỗi dự báo",
+            label: formatForecastError(stationStatus.forecast_error),
             className: "status-error"
         };
     }
@@ -87,22 +117,12 @@ function renderForecastTable(statusData, forecastData) {
 
         const predictedValue = forecast &&
             Number.isFinite(Number(forecast.predicted_pm25))
-                ? `${Number(forecast.predicted_pm25).toFixed(2)}`
+                ? Number(forecast.predicted_pm25).toFixed(2)
                 : "--";
 
         const forecastTime = forecast
             ? formatForecastTime(forecast.forecast_datetime)
             : "--";
-
-        let detail = "";
-
-        if (!forecast && stationStatus.forecast_error) {
-            detail = `
-                <small class="forecast-detail">
-                    Lỗi: ${stationStatus.forecast_error}
-                </small>
-            `;
-        }
 
         return `
             <tr>
@@ -113,7 +133,6 @@ function renderForecastTable(statusData, forecastData) {
                     <span class="${status.className}">
                         ${status.label}
                     </span>
-                    ${detail}
                 </td>
             </tr>
         `;
@@ -313,7 +332,7 @@ async function updateForecastPage() {
         // Hiển thị bảng kết quả dự báo
         renderForecastTable(statusData, forecastData);
 
-        // Hiển thị biểu đồ so sánh dự báo
+        // Hiển thị biểu đồ so sánh
         renderForecastChart(
             statusData,
             forecastData,

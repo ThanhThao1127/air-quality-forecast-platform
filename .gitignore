@@ -1,21 +1,21 @@
+
 # Python
 __pycache__/
 *.py[cod]
 *.pyo
 
-# Virtual environment
+# Virtual environments
 venv/
 .venv/
 
 # Environment variables
 .env
 .env.*
-
-# Keep example environment file
 !.env.example
 
-# PyCharm
+# IDE
 .idea/
+.vscode/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -26,3 +26,16 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Raw and processed datasets
+data/raw/
+data/processed/
+data/*.parquet
+
+# Experimental model artifacts
+artifacts/model_compressed*.joblib
+artifacts_backup_*/
+artifacts_test*/
+
+# Temporary files
+*.tmp
