@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 
 from app.consumer import consumer
 from dashboard.app import router as dashboard_router
@@ -68,13 +69,13 @@ app.mount(
 app.include_router(dashboard_router)
 
 
-# Trang kiểm tra ứng dụng
+# Trang chủ: chuyển thẳng đến giao diện Dashboard
 @app.get("/")
 async def root():
-    return {
-        "message": "Air Quality Forecast Platform is running",
-        "status": "online"
-    }
+    return RedirectResponse(
+        url="/dashboard",
+        status_code=303
+    )
 
 
 # Kiểm tra trạng thái kết nối của hệ thống
