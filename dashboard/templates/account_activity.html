@@ -1,0 +1,115 @@
+
+{% extends "base.html" %}
+
+{% set active_page = "account_activity" %}
+
+{% block title %}Lịch sử tài khoản | AirSense{% endblock %}
+{% block breadcrumb %}Tài khoản / Lịch sử hoạt động{% endblock %}
+{% block page_heading %}Lịch sử hoạt động{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <p class="eyebrow">QUẢN LÝ TÀI KHOẢN</p>
+    <h2>Hoạt động của bạn trên AirSense.</h2>
+    <p class="muted">
+        Theo dõi lịch sử đăng nhập và các thao tác
+        đã thực hiện trong hệ thống.
+    </p>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span class="muted">Tài khoản</span>
+        <strong>{{ current_user.username }}</strong>
+        <small>Tên người dùng hiện tại</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">Tổng hoạt động hiển thị</span>
+        <strong>{{ activities|length }}</strong>
+        <small>Tối đa 100 hoạt động gần nhất</small>
+    </div>
+
+    <div class="stat-card">
+        <span class="muted">Ngày tạo tài khoản</span>
+        <strong>
+            {% if current_user.created_at %}
+                {{ current_user.created_at.strftime("%d/%m/%Y") }}
+            {% else %}
+                --
+            {% endif %}
+        </strong>
+        <small>Thời điểm đăng ký</small>
+    </div>
+
+</div>
+
+<div class="panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Nhật ký hoạt động</h3>
+            <p>Các hoạt động gần đây của tài khoản</p>
+        </div>
+        <span class="soft-tag">Tài khoản cá nhân</span>
+    </div>
+
+    {% if activities %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Hoạt động</th>
+                    <th>Mô tả</th>
+                    <th>Thời gian (GMT+7)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in activities %}
+                <tr>
+                    <td>
+                        {% if item.action == "LOGIN" %}
+                            <span class="activity-badge login">Đăng nhập</span>
+                        {% elif item.action == "LOGOUT" %}
+                            <span class="activity-badge logout">Đăng xuất</span>
+                        {% elif item.action == "REGISTER" %}
+                            <span class="activity-badge register">Đăng ký</span>
+                        {% elif item.action == "VIEW_PAGE" %}
+                            <span class="activity-badge view">Truy cập trang</span>
+                        {% else %}
+                            <span class="activity-badge">
+                                {{ item.action }}
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ item.description or "--" }}</td>
+
+                    <td>
+                        {% if item.vietnam_time %}
+                            {{ item.vietnam_time.strftime("%H:%M:%S %d/%m/%Y") }}
+                        {% elif item.created_at %}
+                            {{ item.created_at.strftime("%H:%M:%S %d/%m/%Y") }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-cell">
+        Chưa có hoạt động nào được ghi nhận.
+    </div>
+
+    {% endif %}
+</div>
+
+{% endblock %}

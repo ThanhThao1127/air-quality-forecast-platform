@@ -2,7 +2,10 @@
 import asyncio
 import json
 import logging
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from app.database import SessionLocal
+from app.db_models import ObservationHistory, ForecastHistory
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
@@ -60,6 +63,7 @@ class AirQualityConsumer:
         self.connected = False
         self.last_received_at = None
         self.last_error = None
+        self.database_error = None
 
         self.latest_observations = {}
         self.latest_forecasts = {}
@@ -98,6 +102,82 @@ class AirQualityConsumer:
         self.session_id = session_id
         self.last_sequence = -1
         self.last_event_id = None
+    def _save_to_database(self, observation_rows, forecast_rows):
+        """
+        Lưu observations và forecasts vào PostgreSQL.
+        Bỏ qua các bản ghi đã tồn tại.
+        """
+
+        if not observation_rows and not forecast_rows:
+            return
+
+        db = SessionLocal()
+
+        try:
+            if observation_rows:
+                observation_statement = (
+                    pg_insert(ObservationHistory)
+                    .values(observation_rows)
+                    .on_conflict_do_nothing(
+                        index_elements=[
+                            ObservationHistory.event_id,
+                            ObservationHistory.station,
+                        ]
+                    )
+                )
+
+                db.execute(observation_statement)
+
+            if forecast_rows:
+                forecast_statement = (
+                    pg_insert(ForecastHistory)
+                    .values(forecast_rows)
+                    .on_conflict_do_nothing(
+                        index_elements=[
+                            ForecastHistory.station,
+                            ForecastHistory.forecast_datetime,
+                            ForecastHistory.model_name,
+                        ]
+                    )
+                )
+
+                db.execute(forecast_statement)
+
+            db.commit()
+
+        except Exception:
+            db.rollback()
+            raise
+
+        finally:
+            db.close()
+
+    async def _persist_records(
+        self,
+        observation_rows,
+        forecast_rows,
+    ):
+        """
+        Chạy thao tác database trong worker thread,
+        không chặn event loop của WebSocket.
+        """
+
+        try:
+            await asyncio.to_thread(
+                self._save_to_database,
+                observation_rows,
+                forecast_rows,
+            )
+
+            self.database_error = None
+
+        except Exception as error:
+            self.database_error = str(error)
+
+            logger.exception(
+                "Database persistence failed: %s",
+                error,
+            )
 
     async def process_event(self, event):
 
@@ -158,6 +238,14 @@ class AirQualityConsumer:
                 )
                 return
 
+            observation_rows = []
+            forecast_rows = []
+
+            # Dùng event_id thật; nếu thiếu thì tạo khóa dự phòng ổn định.
+            database_event_id = str(
+                event_id or f"{session_id}:{sequence}"
+            )
+
             for observation in observations:
 
                 if not isinstance(observation, dict):
@@ -171,13 +259,34 @@ class AirQualityConsumer:
                 record = dict(observation)
                 record["datetime"] = source_datetime
 
-                # Khong tu dien gia tri PM2.5 bi thieu
+                # Lưu lịch sử quan trắc, kể cả khi PM2.5 bị thiếu.
+                observation_rows.append({
+                    "event_id": database_event_id,
+                    "session_id": str(session_id),
+                    "sequence": sequence,
+                    "station": station,
+                    "source_datetime": source_datetime,
+                    "pm25": record.get("pm25"),
+                    "pm10": record.get("pm10"),
+                    "so2": record.get("so2"),
+                    "no2": record.get("no2"),
+                    "co": record.get("co"),
+                    "o3": record.get("o3"),
+                    "temperature": record.get("temperature"),
+                    "pressure": record.get("pressure"),
+                    "dew_point": record.get("dew_point"),
+                    "rain": record.get("rain"),
+                    "wind_direction": record.get("wind_direction"),
+                    "wind_speed": record.get("wind_speed"),
+                })
+
+                # Không đưa bản ghi thiếu PM2.5 vào buffer dự báo.
                 if record.get("pm25") is None:
                     continue
 
                 buffer = self.buffers[station]
 
-                # Bo qua ban ghi trung hoac cu hon
+                # Bỏ qua bản ghi trùng hoặc cũ hơn trong buffer.
                 if (
                         buffer
                         and source_datetime <= buffer[-1]["datetime"]
@@ -188,7 +297,7 @@ class AirQualityConsumer:
 
                 self.latest_observations[station] = record
 
-                # Tao du bao khi tram du dieu kien
+                # Tạo dự báo khi trạm đủ điều kiện.
                 if self.is_ready(station):
                     try:
                         forecast = self.predict_station(station)
@@ -202,6 +311,18 @@ class AirQualityConsumer:
                             forecast["predicted_pm25"]
                         )
 
+                        forecast_rows.append({
+                            "station": forecast["station"],
+                            "forecast_datetime": self._parse_datetime(
+                                forecast["forecast_datetime"]
+                            ),
+                            "predicted_pm25": forecast["predicted_pm25"],
+                            "forecast_horizon_hours": (
+                                forecast["forecast_horizon_hours"]
+                            ),
+                            "model_name": forecast["model_name"],
+                        })
+
                     except Exception as error:
                         self.latest_forecasts.pop(station, None)
                         self.station_errors[station] = str(error)
@@ -211,8 +332,15 @@ class AirQualityConsumer:
                             station,
                             error
                         )
+
                 else:
                     self.latest_forecasts.pop(station, None)
+
+            # Lưu dữ liệu sau khi xử lý event.
+            await self._persist_records(
+                observation_rows,
+                forecast_rows,
+            )
 
             self.last_sequence = sequence
             self.last_event_id = event_id
@@ -497,7 +625,8 @@ class AirQualityConsumer:
                 self.last_received_at.isoformat()
                 if self.last_received_at else None
             ),
-            "error": self.last_error,
+                        "error": self.last_error,
+            "database_error": self.database_error,
             "stations": station_status
         }
 

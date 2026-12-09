@@ -1,18 +1,23 @@
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.consumer import consumer
 from dashboard.app import router as dashboard_router
 
 
-# Cấu hình ghi nhật ký hoạt động của ứng dụng
+# Đọc biến môi trường từ file .env
+load_dotenv()
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(name)s - %(message)s"
@@ -21,10 +26,17 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# Khởi động và dừng hệ thống nhận dữ liệu
+# Khóa bí mật dùng để ký session cookie
+SESSION_SECRET_KEY = os.getenv("SESSION_SECRET_KEY")
+
+if not SESSION_SECRET_KEY:
+    raise RuntimeError(
+        "Chưa cấu hình SESSION_SECRET_KEY trong file .env"
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     logger.info("Starting Air Quality Forecast Platform...")
 
     consumer_task = asyncio.create_task(consumer.run())
@@ -32,7 +44,6 @@ async def lifespan(app: FastAPI):
 
     try:
         yield
-
     finally:
         logger.info("Stopping Air Quality Consumer...")
 
@@ -46,7 +57,6 @@ async def lifespan(app: FastAPI):
         logger.info("Application stopped")
 
 
-# Khởi tạo ứng dụng FastAPI
 app = FastAPI(
     title="Air Quality Forecast Platform",
     description="Real-time PM2.5 forecasting for 12 Beijing stations",
@@ -55,21 +65,33 @@ app = FastAPI(
 )
 
 
-# Xác định đường dẫn đến thư mục giao diện
+# Middleware quản lý phiên đăng nhập
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET_KEY,
+    session_cookie="airsense_session",
+    max_age=60 * 60 * 24 * 7,
+    same_site="lax",
+    https_only=os.getenv("APP_ENV", "development").lower() == "production"
+)
+
+
+# Thư mục giao diện tĩnh
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Kết nối các tệp CSS, JavaScript và tài nguyên giao diện
 app.mount(
     "/dashboard/static",
-    StaticFiles(directory=str(BASE_DIR / "dashboard" / "static")),
+    StaticFiles(
+        directory=str(BASE_DIR / "dashboard" / "static")
+    ),
     name="dashboard-static"
 )
 
-# Kết nối các trang giao diện của hệ thống
+
+# Đăng ký các trang giao diện
 app.include_router(dashboard_router)
 
 
-# Trang chủ: chuyển thẳng đến giao diện Dashboard
 @app.get("/")
 async def root():
     return RedirectResponse(
@@ -78,7 +100,6 @@ async def root():
     )
 
 
-# Kiểm tra trạng thái kết nối của hệ thống
 @app.get("/health")
 async def health():
     return {
@@ -87,13 +108,11 @@ async def health():
     }
 
 
-# Lấy trạng thái hoạt động và dữ liệu của các trạm
 @app.get("/api/status")
 async def get_status():
     return consumer.get_status()
 
 
-# Lấy kết quả dự báo PM2.5 mới nhất
 @app.get("/api/forecasts")
 async def get_forecasts():
     return {
@@ -101,7 +120,6 @@ async def get_forecasts():
     }
 
 
-# Lấy dữ liệu quan trắc mới nhất
 @app.get("/api/observations")
 async def get_observations():
     return {
