@@ -24,7 +24,7 @@
 }
 
 body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Times New Roman', sans-serif;
     background: var(--background);
     color: var(--text);
     font-size: 14px;
@@ -978,7 +978,7 @@ tbody tr:hover {
 
 .station-map .leaflet-popup-content-wrapper {
     border-radius: 9px;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Times New Roman', sans-serif;
 }
 
 .station-map .leaflet-popup-content {
@@ -1424,7 +1424,7 @@ tbody tr:hover {
     grid-template-columns: 1.05fr 0.95fr;
     background: #f8faf7;
     color: #203b32;
-    font-family: "Inter", "Segoe UI", sans-serif;
+    font-family: "Times New Roman", "Segoe UI", sans-serif;
 }
 
 .auth-visual {
@@ -1800,4 +1800,8 @@ tbody tr:hover {
         flex-direction: column;
         gap: 8px;
     }
+}
+body,
+body * {
+    font-family: "Times New Roman", Times, serif !important;
 }
