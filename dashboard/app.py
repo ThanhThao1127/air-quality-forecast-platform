@@ -1,5 +1,5 @@
-
 from pathlib import Path
+import sys
 
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -15,14 +15,31 @@ from app.auth import (
     get_current_user,
     record_user_activity,
     is_safe_redirect_url,
-to_vietnam_time,
+    to_vietnam_time,
 )
+
+# Đưa thư mục gốc của da3 vào sys.path để import sso_guard.py
+# (Nếu file này nằm ở app/routers/..., parents[2] là thư mục gốc dự án da3)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from sso_guard import verify_da3
 
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
+
+
+def get_display_username(request: Request, user=None) -> str:
+    session_username = (request.session.get("username") or "").strip()
+    if session_username:
+        return session_username
+    if user is not None and getattr(user, "username", None):
+        return user.username
+    return ""
 
 
 def render_page(
@@ -32,10 +49,13 @@ def render_page(
     current_user=None,
     **extra_context
 ):
+    guest_mode = extra_context.pop("guest_mode", current_user is None)
     context = {
         "request": request,
         "active_page": active_page,
         "current_user": current_user,
+        "guest_mode": guest_mode,
+        "display_username": get_display_username(request, current_user),
     }
     context.update(extra_context)
 
@@ -61,12 +81,59 @@ def require_login(request: Request, db: Session):
 
 
 def record_page_view(db: Session, user: User, page_name: str):
-    record_user_activity(
-        db=db,
-        user_id=user.id,
-        action="VIEW_PAGE",
-        description=f"Truy cập trang {page_name}"
-    )
+    if user is None:
+        return
+    try:
+        record_user_activity(
+            db=db,
+            user_id=user.id,
+            action="VIEW_PAGE",
+            description=f"Truy cập trang {page_name}"
+        )
+    except Exception as exc:
+        db.rollback()
+        print("Lỗi ghi log hoạt động da3:", exc)
+
+
+# =========================================================
+# VÍ DỤ GẮN VERIFY_DA3 VÀO ROUTE DỰ ĐOÁN CỦA DA3
+# (Chuyển sang route dự đoán thực tế của bạn nếu đặt ở file khác)
+# =========================================================
+
+@router.post("/api/predict")
+async def api_predict_with_sso(
+    payload: dict,
+    sso_user: dict = Depends(verify_da3),
+    db: Session = Depends(get_db),
+):
+    sso_user_id = sso_user.get("user_id")
+    username = sso_user.get("username")
+
+    prediction_result = {
+        "received_features": payload,
+        "status": "ok",
+    }
+
+    db_saved = False
+    try:
+        record_user_activity(
+            db=db,
+            user_id=sso_user_id,
+            action="PREDICT_AIR_QUALITY",
+            description=f"Dự đoán chất lượng không khí bởi {username}"
+        )
+        db_saved = True
+    except Exception as exc:
+        db.rollback()
+        print("Lỗi lưu lịch sử dự đoán da3:", exc)
+
+    return {
+        "success": True,
+        "user_id": sso_user_id,
+        "username": username,
+        "prediction": prediction_result,
+        "db_saved": db_saved,
+    }
 
 
 # =========================================================
@@ -300,12 +367,13 @@ async def account_activity(
         "account_activity.html",
         "account_activity",
         current_user=user,
+        guest_mode=False,
         activities=activities
     )
 
 
 # =========================================================
-# CÁC TRANG AIRSENSE CẦN ĐĂNG NHẬP
+# CÁC TRANG AIRSENSE (HỖ TRỢ CHẾ ĐỘ KHÁCH)
 # =========================================================
 
 @router.get("/dashboard", response_class=HTMLResponse)
@@ -313,15 +381,13 @@ async def dashboard(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    user, redirect = require_login(request, db)
-    if redirect:
-        return redirect
-
+    user = get_current_user(request, db)
     record_page_view(db, user, "Tổng quan")
 
     return render_page(
         request, "dashboard.html", "dashboard",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )
 
 
@@ -330,15 +396,13 @@ async def stations(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    user, redirect = require_login(request, db)
-    if redirect:
-        return redirect
-
+    user = get_current_user(request, db)
     record_page_view(db, user, "Trạm quan trắc")
 
     return render_page(
         request, "stations.html", "stations",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )
 
 
@@ -347,15 +411,13 @@ async def forecast(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    user, redirect = require_login(request, db)
-    if redirect:
-        return redirect
-
+    user = get_current_user(request, db)
     record_page_view(db, user, "Dự báo PM2.5")
 
     return render_page(
         request, "forecast.html", "forecast",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )
 
 
@@ -364,15 +426,13 @@ async def models(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    user, redirect = require_login(request, db)
-    if redirect:
-        return redirect
-
+    user = get_current_user(request, db)
     record_page_view(db, user, "Hiệu suất mô hình")
 
     return render_page(
         request, "models.html", "models",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )
 
 
@@ -381,15 +441,13 @@ async def activity(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    user, redirect = require_login(request, db)
-    if redirect:
-        return redirect
-
+    user = get_current_user(request, db)
     record_page_view(db, user, "Hoạt động trực tiếp")
 
     return render_page(
         request, "activity.html", "activity",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )
 
 
@@ -408,5 +466,6 @@ async def about(
         request,
         "about.html",
         "about",
-        current_user=user
+        current_user=user,
+        guest_mode=user is None
     )

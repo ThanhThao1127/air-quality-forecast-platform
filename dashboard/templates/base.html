@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -61,7 +60,7 @@
 
         </nav>
 
-        {% if current_user %}
+        {% set uname = display_username or (current_user.username if current_user else '') %}
 
         <div class="nav-label">TÀI KHOẢN</div>
 
@@ -70,28 +69,27 @@
             <a href="/account/activity"
                class="nav-link {% if active_page == 'account_activity' %}active{% endif %}">
                 <span>◷</span> Lịch sử hoạt động
+                {% if not uname %}<small style="margin-left:auto;opacity:.7;">SSO</small>{% endif %}
             </a>
 
         </nav>
 
-        {% endif %}
-
         <div class="sidebar-bottom">
 
-            {% if current_user %}
+            {% if uname %}
 
             <div class="account-sidebar">
                 <div class="account-avatar">
-                    {{ current_user.username[0]|upper }}
+                    {{ uname[0]|upper }}
                 </div>
 
                 <div class="account-info">
-                    <strong>{{ current_user.username }}</strong>
+                    <strong>{{ uname }}</strong>
                     <small>Đang đăng nhập</small>
                 </div>
             </div>
 
-            <form method="POST" action="/logout">
+            <form id="logoutForm" method="POST" action="/logout">
                 <button type="submit" class="logout-button">
                     ↪ Đăng xuất
                 </button>
@@ -102,10 +100,14 @@
             <div class="sidebar-status">
                 <span class="status-dot"></span>
                 <div>
-                    <strong>Hệ thống chất lượng không khí</strong>
-                    <small>Nền tảng dự báo</small>
+                    <strong id="sidebar-guest-label">Chế độ khách</strong>
+                    <small>Đang xem thử · Chưa lưu lịch sử</small>
                 </div>
             </div>
+
+            <a href="central-sso.onrender.com" class="logout-button js-sso-login" style="text-align:center;text-decoration:none;">
+                🔐 Đăng nhập SSO
+            </a>
 
             {% endif %}
 
@@ -134,25 +136,33 @@
                     <i></i> NỀN TẢNG TRỰC TUYẾN
                 </span>
 
-                {% if current_user %}
+                {% set top_uname = display_username or (current_user.username if current_user else '') %}
+
+                {% if top_uname %}
 
                 <a href="/account/activity"
                    class="topbar-user"
                    title="Lịch sử hoạt động tài khoản">
 
                     <span class="topbar-avatar">
-                        {{ current_user.username[0]|upper }}
+                        {{ top_uname[0]|upper }}
                     </span>
 
                     <span class="topbar-username">
-                        {{ current_user.username }}
+                        {{ top_uname }}
                     </span>
 
                 </a>
 
                 {% else %}
 
-                <div class="topbar-avatar">AS</div>
+                <a href="central-sso.onrender.com"
+                   class="topbar-user js-sso-login"
+                   id="topbar-guest-link"
+                   title="Đăng nhập qua cổng SSO">
+                    <span class="topbar-avatar">KH</span>
+                    <span class="topbar-username">Khách</span>
+                </a>
 
                 {% endif %}
 
@@ -173,9 +183,263 @@
 
 </div>
 
+<script src="/dashboard/static/sso_client.js"></script>
+<script>
+(function bindSsoRedirectUri() {
+    const SSO_URL = "central-sso.onrender.com";
+    const callbackUrl = `${window.location.origin}/dashboard`;
+    document.querySelectorAll(".js-sso-login").forEach((el) => {
+        el.href = `${SSO_URL}/?redirect_uri=${encodeURIComponent(callbackUrl)}`;
+    });
+})();
+
+document.getElementById("logoutForm")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    try {
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "include"
+        });
+    } catch (err) {
+        console.warn("Lỗi khi đăng xuất khỏi da3:", err);
+    }
+
+    if (typeof clearSsoSession === "function") {
+        clearSsoSession();
+    }
+    localStorage.removeItem("sso_token");
+    localStorage.removeItem("sso_user");
+    localStorage.removeItem("username");
+    sessionStorage.clear();
+
+    window.location.href = "/login?sso_logout=1";
+});
+
+// Đồng bộ sso_token từ query (nếu có) và trạng thái phiên từ endpoint của da3
+(async function syncGuestBadge() {
+    const params = new URLSearchParams(window.location.search);
+    const queryToken = params.get("sso_token");
+    if (queryToken) {
+        localStorage.setItem("sso_token", queryToken);
+        params.delete("sso_token");
+        const cleanQuery = params.toString();
+        window.history.replaceState({}, "", `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}`);
+        try {
+            await fetch("/api/auth/sso-session", {
+                method: "POST",
+                credentials: "include",
+                headers: { Authorization: `Bearer ${queryToken}` }
+            });
+        } catch (_) {
+            // Bỏ qua nếu sso_client.js đã xử lý
+        }
+    }
+
+    const guestLink = document.getElementById("topbar-guest-link");
+    try {
+        const res = await fetch("/api/auth/session", { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.authenticated && data.username) {
+            if (guestLink) {
+                const nameEl = guestLink.querySelector(".topbar-username");
+                const avEl = guestLink.querySelector(".topbar-avatar");
+                if (nameEl) nameEl.textContent = data.username;
+                if (avEl) avEl.textContent = String(data.username)[0].toUpperCase();
+                guestLink.href = "/account/activity";
+            }
+            const sidebarGuest = document.getElementById("sidebar-guest-label");
+            if (sidebarGuest) {
+                sidebarGuest.textContent = data.username;
+            }
+        }
+    } catch (_) {
+        // Giữ trạng thái khách mặc định
+    }
+})();
+</script>
+
 <script src="/dashboard/static/app.js"></script>
 
 {% block scripts %}{% endblock %}
+<div id="tt-hub-dock" data-current-da="da3">
+        <style>
+            #tt-hub-dock {
+                position: fixed;
+                right: 18px;
+                bottom: 18px;
+                z-index: 99999;
+                font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+            }
+            #tt-hub-dock .tt-toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 9px 14px;
+                border-radius: 999px;
+                border: 1px solid #bae6fd;
+                background: linear-gradient(180deg, #f4fafe 0%, #e6f4fc 100%);
+                color: #0c4a6e;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                box-shadow: 0 10px 24px rgba(2, 132, 199, 0.16);
+                transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+            }
+            #tt-hub-dock .tt-toggle:hover {
+                border-color: #0284c7;
+                transform: translateY(-1px);
+                box-shadow: 0 12px 28px rgba(2, 132, 199, 0.22);
+            }
+            #tt-hub-dock .tt-badge {
+                display: inline-grid;
+                place-items: center;
+                width: 20px;
+                height: 20px;
+                border-radius: 6px;
+                background: #0284c7;
+                color: #ffffff;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+            #tt-hub-dock .tt-menu {
+                display: none;
+                position: absolute;
+                right: 0;
+                bottom: 48px;
+                width: 296px;
+                padding: 8px;
+                border-radius: 14px;
+                border: 1px solid #bae6fd;
+                background: linear-gradient(180deg, #fcfaf5 0%, #f1f8fd 100%);
+                color: #18202c;
+                box-shadow: 0 18px 40px rgba(2, 132, 199, 0.18);
+            }
+            #tt-hub-dock.open .tt-menu {
+                display: block;
+            }
+            #tt-hub-dock .tt-item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 9px 11px;
+                border-radius: 10px;
+                color: #18202c;
+                text-decoration: none;
+                font-size: 13px;
+                line-height: 1.3;
+                border-left: 3px solid transparent;
+            }
+            #tt-hub-dock .tt-item:hover {
+                background: #e0f2fe;
+                color: #0369a1;
+            }
+            #tt-hub-dock .tt-item.active {
+                background: #dff2fc;
+                border-left-color: #0284c7;
+                color: #0369a1;
+                font-weight: 600;
+            }
+            #tt-hub-dock .tt-code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 11px;
+                font-weight: 700;
+                color: #0284c7;
+                flex-shrink: 0;
+            }
+            #tt-hub-dock .tt-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            #tt-hub-dock .tt-foot {
+                margin-top: 6px;
+                padding: 8px 10px 4px;
+                border-top: 1px solid #cce6f6;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+            }
+            #tt-hub-dock .tt-auth-link {
+                color: #0284c7;
+                text-decoration: none;
+                font-weight: 600;
+            }
+            #tt-hub-dock .tt-auth-link:hover {
+                text-decoration: underline;
+            }
+        </style>
 
+        <div class="tt-menu" role="menu"></div>
+        <button type="button" class="tt-toggle" aria-expanded="false">
+            <span class="tt-badge">TT</span>
+            <span>Hub · DA1–DA4</span>
+        </button>
+
+        <script>
+            (function () {
+      const HUB_URL = "https://central-hub-0jsk.onrender.com";
+      const SSO_URL = "https://central-sso.onrender.com";
+      const ITEMS = [
+        { id: "da1", code: "DA1", label: "Phân loại hoa Iris (SVM)", url: "https://iris-fastapi-5myq.onrender.com" },
+        { id: "da2", code: "DA2", label: "Chẩn đoán ung thư vú (SVM)", url: "https://breast-cancer-svm-api-f3vr.onrender.com" },
+        { id: "da3", code: "DA3", label: "Dự báo chất lượng không khí realtime", url: "https://air-quality-forecast-platform-818y.onrender.com" },
+        { id: "da4", code: "DA4", label: "MovieMatch – gợi ý phim", url: "https://moviematch-kxlm.onrender.com" }
+      ];
+
+                const root = document.getElementById("tt-hub-dock");
+                const currentId = root.dataset.currentDa || "";
+                const menu = root.querySelector(".tt-menu");
+                const toggle = root.querySelector(".tt-toggle");
+
+                function withToken(rawUrl) {
+                    const token = localStorage.getItem("sso_token");
+                    const u = new URL(rawUrl);
+                    if (token && !u.searchParams.get("sso_token")) {
+                        u.searchParams.set("sso_token", token);
+                    }
+                    return u.toString();
+                }
+
+                const hasToken = Boolean(localStorage.getItem("sso_token"));
+                const returnUrl = encodeURIComponent(window.location.href);
+
+                menu.innerHTML = `
+                    <a class="tt-item ${currentId === "hub" ? "active" : ""}" href="${HUB_URL}">
+                        <span class="tt-dot" style="background:#0284c7;"></span>
+                        <span>Về trang chủ Hub</span>
+                    </a>
+                    ${ITEMS.map((it) => `
+                        <a class="tt-item ${it.id === currentId ? "active" : ""}" href="${withToken(it.url)}">
+                            <span class="tt-dot" style="background:${it.color};"></span>
+                            <span class="tt-code">${it.code}</span>
+                            <span>${it.label}</span>
+                        </a>
+                    `).join("")}
+                    <div class="tt-foot">
+                        <span style="color:#475569;">${hasToken ? "Đã có token SSO" : "Chưa đăng nhập"}</span>
+                        <a class="tt-auth-link" href="${SSO_URL}/?redirect_uri=${returnUrl}">Đăng nhập chung</a>
+                    </div>
+                `;
+
+                toggle.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const isOpen = root.classList.toggle("open");
+                    toggle.setAttribute("aria-expanded", String(isOpen));
+                });
+
+                document.addEventListener("click", (e) => {
+                    if (!root.contains(e.target)) {
+                        root.classList.remove("open");
+                        toggle.setAttribute("aria-expanded", "false");
+                    }
+                });
+            })();
+        </script>
+    </div>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% set active_page = "dashboard" %}
 {% block title %}Tổng quan | AirSense{% endblock %}
@@ -6,6 +5,17 @@
 {% block page_heading %}Tổng quan chất lượng không khí{% endblock %}
 
 {% block content %}
+{% if guest_mode is not defined or guest_mode %}
+<div class="guest-notice-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 16px;margin-bottom:16px;font-size:13.5px;">
+    <span>
+        <strong>Chế độ khách:</strong> Đang xem dữ liệu PM2.5 và bản đồ 12 trạm trực tiếp. Đăng nhập SSO để đồng bộ phiên và lưu thao tác cá nhân.
+    </span>
+    <a href="central-sso.onrender.com" style="padding:6px 12px;border-radius:8px;background:#0284c7;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap;">
+        Đăng nhập SSO
+    </a>
+</div>
+{% endif %}
+
 <div class="welcome-row">
     <div>
         <p class="eyebrow">BẮC KINH · GIÁM SÁT CHẤT LƯỢNG KHÔNG KHÍ</p>

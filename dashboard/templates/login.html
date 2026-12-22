@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -173,6 +172,15 @@
                     Đăng nhập vào AirSense →
                 </button>
 
+                <button
+                    type="button"
+                    class="auth-submit"
+                    style="margin-top: 10px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;"
+                    onclick="redirectToSsoLogin()"
+                >
+                    Đăng nhập với SSO
+                </button>
+
             </form>
 
             <p class="auth-switch">
@@ -194,5 +202,28 @@
 
 </div>
 
+<script src="/dashboard/static/sso_client.js"></script>
+<script>
+    (async () => {
+        const nextUrlInput = document.querySelector('input[name="next"]');
+        const rawNext = nextUrlInput ? nextUrlInput.value : "/dashboard";
+        const destination = rawNext && rawNext.startsWith("/") ? rawNext : "/dashboard";
+
+        const state = await initSsoSession();
+        if (state.authenticated && getSsoToken()) {
+            try {
+                const res = await fetch("/api/auth/sso-session", {
+                    method: "POST",
+                    headers: buildAuthHeaders()
+                });
+                if (res.ok) {
+                    window.location.href = destination;
+                }
+            } catch (err) {
+                console.warn("Không đồng bộ được phiên SSO cho da3:", err);
+            }
+        }
+    })();
+</script>
 </body>
 </html>
