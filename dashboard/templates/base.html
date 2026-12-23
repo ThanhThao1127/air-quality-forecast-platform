@@ -105,7 +105,7 @@
                 </div>
             </div>
 
-            <a href="central-sso.onrender.com" class="logout-button js-sso-login" style="text-align:center;text-decoration:none;">
+            <a href="https://central-sso.onrender.com" class="logout-button js-sso-login" style="text-align:center;text-decoration:none;">
                 🔐 Đăng nhập SSO
             </a>
 
@@ -156,7 +156,7 @@
 
                 {% else %}
 
-                <a href="central-sso.onrender.com"
+                <a href="https://central-sso.onrender.com"
                    class="topbar-user js-sso-login"
                    id="topbar-guest-link"
                    title="Đăng nhập qua cổng SSO">
@@ -186,7 +186,7 @@
 <script src="/dashboard/static/sso_client.js"></script>
 <script>
 (function bindSsoRedirectUri() {
-    const SSO_URL = "central-sso.onrender.com";
+    const SSO_URL = "https://central-sso.onrender.com";
     const callbackUrl = `${window.location.origin}/dashboard`;
     document.querySelectorAll(".js-sso-login").forEach((el) => {
         el.href = `${SSO_URL}/?redirect_uri=${encodeURIComponent(callbackUrl)}`;
@@ -382,14 +382,14 @@ document.getElementById("logoutForm")?.addEventListener("submit", async function
 
         <script>
             (function () {
-      const HUB_URL = "https://central-hub-0jsk.onrender.com";
-      const SSO_URL = "https://central-sso.onrender.com";
-      const ITEMS = [
-        { id: "da1", code: "DA1", label: "Phân loại hoa Iris (SVM)", url: "https://iris-fastapi-5myq.onrender.com" },
-        { id: "da2", code: "DA2", label: "Chẩn đoán ung thư vú (SVM)", url: "https://breast-cancer-svm-api-f3vr.onrender.com" },
-        { id: "da3", code: "DA3", label: "Dự báo chất lượng không khí realtime", url: "https://air-quality-forecast-platform-818y.onrender.com" },
-        { id: "da4", code: "DA4", label: "MovieMatch – gợi ý phim", url: "https://moviematch-kxlm.onrender.com" }
-      ];
+                const HUB_URL = "https://central-hub-0jsk.onrender.com";
+                const SSO_URL = "https://central-sso.onrender.com";
+                const ITEMS = [
+                    { id: "da1", code: "DA1", label: "Phân loại hoa Iris (SVM)", url: "https://iris-fastapi-5myq.onrender.com", color: "#0ea5e9" },
+                    { id: "da2", code: "DA2", label: "Chẩn đoán ung thư vú (SVM)", url: "https://breast-cancer-svm-api-f3vr.onrender.com", color: "#ec4899" },
+                    { id: "da3", code: "DA3", label: "Dự báo chất lượng không khí realtime", url: "https://air-quality-forecast-platform-818y.onrender.com", color: "#10b981" },
+                    { id: "da4", code: "DA4", label: "MovieMatch – gợi ý phim", url: "https://moviematch-kxlm.onrender.com", color: "#f59e0b" }
+                ];
 
                 const root = document.getElementById("tt-hub-dock");
                 const currentId = root.dataset.currentDa || "";
